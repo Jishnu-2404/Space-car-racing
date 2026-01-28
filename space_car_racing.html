@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Space Car Racing</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(45deg, #0a0a2e, #16213e, #1a1a3e);
+            color: white;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #gameCanvas {
+            display: block;
+            background: linear-gradient(180deg, #000428 0%, #004e92 100%);
+            cursor: none;
+        }
+
+        .stars {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 2s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 1; }
+        }
+
+        #ui {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 10;
+        }
+
+        #score {
+            font-size: 24px;
+            font-weight: bold;
+            color: #00ffff;
+            text-shadow: 0 0 10px #00ffff;
+        }
+
+        #level {
+            font-size: 18px;
+            color: #ffff00;
+            text-shadow: 0 0 5px #ffff00;
+        }
+
+        #pauseBtn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(45deg, #9b59b6, #8e44ad);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            font-size: 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            z-index: 10;
+            transition: transform 0.2s;
+            box-shadow: 0 3px 10px rgba(155, 89, 182, 0.4);
+        }
+
+        #pauseBtn:hover {
+            transform: scale(1.05);
+        }
+
+        #pauseScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 50;
+        }
+
+        #pauseScreen h1 {
+            color: #9b59b6;
+            font-size: 48px;
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px #9b59b6;
+        }
+
+        #resumeBtn {
+            background: linear-gradient(45deg, #2ecc71, #27ae60);
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            font-size: 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            box-shadow: 0 5px 15px rgba(46, 204, 113, 0.4);
+        }
+
+        #resumeBtn:hover {
+            transform: scale(1.1);
+        }
+
+        #audioToggle {
+            position: absolute;
+            top: 70px;
+            right: 20px;
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            font-size: 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            z-index: 10;
+            transition: transform 0.2s;
+            box-shadow: 0 3px 10px rgba(231, 76, 60, 0.4);
+        }
+
+        #audioToggle:hover {
+            transform: scale(1.05);
+        }
+
+        #gameOverScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 100;
+        }
+
+        #gameOverScreen h1 {
+            color: #ff4444;
+            font-size: 48px;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px #ff4444;
+        }
+
+        #gameOverScreen p {
+            font-size: 24px;
+            margin: 10px 0;
+        }
+
+        #restartBtn {
+            background: linear-gradient(45deg, #00ffff, #0066cc);
+            border: none;
+            color: white;
+            padding: 15px 30px;
+            font-size: 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: transform 0.2s;
+        }
+
+        #restartBtn:hover {
+            transform: scale(1.1);
+        }
+
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, #0a0a2e, #16213e);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 100;
+        }
+
+        #startScreen h1 {
+            color: #00ffff;
+            font-size: 48px;
+            margin-bottom: 30px;
+            text-shadow: 0 0 20px #00ffff;
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes glow {
+            from { text-shadow: 0 0 20px #00ffff; }
+            to { text-shadow: 0 0 30px #00ffff, 0 0 40px #00ffff; }
+        }
+
+        #controls {
+            text-align: center;
+            margin: 20px 0;
+            font-size: 18px;
+            color: #cccccc;
+        }
+
+        #startBtn {
+            background: linear-gradient(45deg, #ff6b6b, #ee5a24);
+            border: none;
+            color: white;
+            padding: 20px 40px;
+            font-size: 24px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        #startBtn:hover {
+            transform: scale(1.1);
+        }
+
+        @media (max-width: 768px) {
+            #score, #level {
+                font-size: 18px;
+            }
+            
+            #gameOverScreen h1, #startScreen h1 {
+                font-size: 36px;
+            }
+            
+            #controls {
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        
+        <div id="ui">
+            <div id="score">Score: 0</div>
+            <div id="level">Level: 1</div>
+        </div>
+
+        <button id="pauseBtn" onclick="togglePause()">⏸ PAUSE</button>
+        <button id="audioToggle" onclick="toggleAudio()">🔊 SOUND ON</button>
+
+        <div id="pauseScreen">
+            <h1>⏸ PAUSED</h1>
+            <p style="font-size: 20px; margin-bottom: 20px;">Game paused - Take a break!</p>
+            <button id="resumeBtn" onclick="togglePause()">▶ RESUME</button>
+        </div>
+
+        <div id="startScreen">
+            <h1>🚀 SPACE CAR RACING 🚀</h1>
+            <div id="controls">
+                <p>Desktop: Use Arrow Keys or WASD to move</p>
+                <p>Mobile: Touch and drag to control your ship</p>
+                <p><strong>Press SPACEBAR, ESC, or P to pause</strong></p>
+                <p><strong>Avoid obstacles and survive as long as possible!</strong></p>
+            </div>
+            <button id="startBtn" onclick="startGame()">START RACING</button>
+        </div>
+
+        <div id="gameOverScreen">
+            <h1>GAME OVER</h1>
+            <p id="finalScore">Final Score: 0</p>
+            <p id="finalLevel">Level Reached: 1</p>
+            <button id="restartBtn" onclick="restartGame()">PLAY AGAIN</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const startScreen = document.getElementById('startScreen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const pauseScreen = document.getElementById('pauseScreen');
+        const scoreElement = document.getElementById('score');
+        const levelElement = document.getElementById('level');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const audioToggle = document.getElementById('audioToggle');
+
+        // Set canvas size
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // Game variables
+        let gameRunning = false;
+        let gamePaused = false;
+        let audioEnabled = true;
+        let score = 0;
+        let level = 1;
+        let gameSpeed = 2;
+        let lastTime = 0;
+
+        // Background music
+        let bgMusicOscillator = null;
+        let bgMusicGain = null;
+        let bgMusicInterval = null;
+
+        // Player object
+        const player = {
+            x: canvas.width / 2,
+            y: canvas.height - 100,
+            width: 60,
+            height: 40,
+            speed: 5,
+            color: '#00ffff'
+        };
+
+        // Obstacles array
+        let obstacles = [];
+        let particles = [];
+        let stars = [];
+
+        // Input handling
+        const keys = {};
+        let touch = { x: 0, y: 0, active: false };
+
+        // Event listeners
+        window.addEventListener('keyup', (e) => {
+            keys[e.code] = false;
+        });
+
+        // Touch controls
+        canvas.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const rect = canvas.getBoundingClientRect();
+            touch.x = e.touches[0].clientX - rect.left;
+            touch.y = e.touches[0].clientY - rect.top;
+            touch.active = true;
+        });
+
+        canvas.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (touch.active) {
+                const rect = canvas.getBoundingClientRect();
+                touch.x = e.touches[0].clientX - rect.left;
+                touch.y = e.touches[0].clientY - rect.top;
+            }
+        });
+
+        canvas.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            touch.active = false;
+        });
+
+        // Audio system (using Web Audio API for better browser compatibility)
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playTone(frequency, duration, type = 'sine') {
+            if (!audioEnabled) return;
+            
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+            oscillator.type = type;
+            
+            gainNode.gain.setValueAtTime(0.1, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+
+        function playExplosion() {
+            playTone(150, 0.3, 'sawtooth');
+        }
+
+        function playLevelUp() {
+            playTone(440, 0.2);
+            setTimeout(() => playTone(554, 0.2), 100);
+            setTimeout(() => playTone(659, 0.2), 200);
+        }
+
+        // Background music
+        function startBackgroundMusic() {
+            if (!audioEnabled || bgMusicOscillator) return;
+            
+            bgMusicGain = audioContext.createGain();
+            bgMusicGain.connect(audioContext.destination);
+            bgMusicGain.gain.value = 0.05;
+            
+            const melody = [523, 587, 659, 587, 523, 440, 494, 523];
+            let noteIndex = 0;
+            
+            function playNextNote() {
+                if (!audioEnabled || !gameRunning || gamePaused) return;
+                
+                bgMusicOscillator = audioContext.createOscillator();
+                bgMusicOscillator.connect(bgMusicGain);
+                bgMusicOscillator.frequency.value = melody[noteIndex];
+                bgMusicOscillator.type = 'square';
+                
+                bgMusicOscillator.start();
+                bgMusicOscillator.stop(audioContext.currentTime + 0.3);
+                
+                noteIndex = (noteIndex + 1) % melody.length;
+            }
+            
+            playNextNote();
+            bgMusicInterval = setInterval(playNextNote, 400);
+        }
+        
+        function stopBackgroundMusic() {
+            if (bgMusicInterval) {
+                clearInterval(bgMusicInterval);
+                bgMusicInterval = null;
+            }
+            if (bgMusicOscillator) {
+                bgMusicOscillator = null;
+            }
+        }
+
+        // Toggle pause
+        function togglePause() {
+            if (!gameRunning) return;
+            
+            gamePaused = !gamePaused;
+            
+            if (gamePaused) {
+                pauseScreen.style.display = 'flex';
+                pauseBtn.textContent = '▶ RESUME';
+                stopBackgroundMusic();
+            } else {
+                pauseScreen.style.display = 'none';
+                pauseBtn.textContent = '⏸ PAUSE';
+                if (audioEnabled) {
+                    startBackgroundMusic();
+                }
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        // Toggle audio
+        function toggleAudio() {
+            audioEnabled = !audioEnabled;
+            audioToggle.textContent = audioEnabled ? '🔊 SOUND ON' : '🔇 SOUND OFF';
+            
+            if (audioEnabled && gameRunning && !gamePaused) {
+                if (audioContext.state === 'suspended') {
+                    audioContext.resume();
+                }
+                startBackgroundMusic();
+            } else {
+                stopBackgroundMusic();
+            }
+        }
+
+        // Add keyboard shortcut for pause (Escape, P key, or Spacebar)
+        window.addEventListener('keydown', (e) => {
+            if ((e.code === 'Escape' || e.code === 'KeyP' || e.code === 'Space') && gameRunning) {
+                e.preventDefault(); // Prevent spacebar from scrolling the page
+                togglePause();
+            }
+            keys[e.code] = true;
+        });
+
+        // Initialize stars
+        function createStars() {
+            stars = [];
+            for (let i = 0; i < 100; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    speed: Math.random() * 2 + 1,
+                    size: Math.random() * 2 + 1
+                });
+            }
+        }
+
+        // Update stars
+        function updateStars() {
+            stars.forEach(star => {
+                star.y += star.speed + gameSpeed;
+                if (star.y > canvas.height) {
+                    star.y = -5;
+                    star.x = Math.random() * canvas.width;
+                }
+            });
+        }
+
+        // Draw stars
+        function drawStars() {
+            ctx.fillStyle = 'white';
+            stars.forEach(star => {
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.size, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+
+        // Update player
+        function updatePlayer() {
+            // Keyboard controls
+            if (keys['ArrowLeft'] || keys['KeyA']) {
+                player.x -= player.speed;
+            }
+            if (keys['ArrowRight'] || keys['KeyD']) {
+                player.x += player.speed;
+            }
+            if (keys['ArrowUp'] || keys['KeyW']) {
+                player.y -= player.speed;
+            }
+            if (keys['ArrowDown'] || keys['KeyS']) {
+                player.y += player.speed;
+            }
+
+            // Touch controls
+            if (touch.active) {
+                const dx = touch.x - player.x;
+                const dy = touch.y - player.y;
+                player.x += dx * 0.1;
+                player.y += dy * 0.1;
+            }
+
+            // Keep player within bounds
+            player.x = Math.max(0, Math.min(canvas.width - player.width, player.x));
+            player.y = Math.max(0, Math.min(canvas.height - player.height, player.y));
+        }
+
+        // Draw player (space car)
+        function drawPlayer() {
+            ctx.save();
+            ctx.translate(player.x + player.width/2, player.y + player.height/2);
+            
+            // Main body
+            ctx.fillStyle = player.color;
+            ctx.fillRect(-player.width/2, -player.height/2, player.width, player.height);
+            
+            // Engine glow
+            ctx.fillStyle = '#ff6b6b';
+            ctx.fillRect(-player.width/2 + 10, player.height/2, player.width - 20, 10);
+            
+            // Wings
+            ctx.fillStyle = '#666666';
+            ctx.fillRect(-player.width/2 - 5, -player.height/2 + 5, 5, player.height - 10);
+            ctx.fillRect(player.width/2, -player.height/2 + 5, 5, player.height - 10);
+            
+            // Cockpit
+            ctx.fillStyle = '#ffff00';
+            ctx.fillRect(-10, -player.height/2, 20, 15);
+            
+            ctx.restore();
+        }
+
+        // Create obstacle
+        function createObstacle() {
+            obstacles.push({
+                x: Math.random() * (canvas.width - 50),
+                y: -50,
+                width: 50,
+                height: 50,
+                speed: gameSpeed + Math.random() * 2,
+                type: Math.random() > 0.5 ? 'asteroid' : 'enemy'
+            });
+        }
+
+        // Update obstacles
+        function updateObstacles() {
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                obstacles[i].y += obstacles[i].speed;
+                
+                if (obstacles[i].y > canvas.height) {
+                    obstacles.splice(i, 1);
+                    score += 10;
+                }
+            }
+        }
+
+        // Draw obstacles
+        function drawObstacles() {
+            obstacles.forEach(obstacle => {
+                ctx.save();
+                ctx.translate(obstacle.x + obstacle.width/2, obstacle.y + obstacle.height/2);
+                
+                if (obstacle.type === 'asteroid') {
+                    // Draw asteroid
+                    ctx.fillStyle = '#8B4513';
+                    ctx.fillRect(-obstacle.width/2, -obstacle.height/2, obstacle.width, obstacle.height);
+                    ctx.fillStyle = '#A0522D';
+                    ctx.fillRect(-obstacle.width/2 + 5, -obstacle.height/2 + 5, obstacle.width - 10, obstacle.height - 10);
+                } else {
+                    // Draw enemy ship
+                    ctx.fillStyle = '#ff4444';
+                    ctx.fillRect(-obstacle.width/2, -obstacle.height/2, obstacle.width, obstacle.height);
+                    ctx.fillStyle = '#ff6666';
+                    ctx.fillRect(-obstacle.width/2 + 5, -obstacle.height/2 + 5, obstacle.width - 10, obstacle.height - 10);
+                }
+                
+                ctx.restore();
+            });
+        }
+
+        // Collision detection
+        function checkCollisions() {
+            obstacles.forEach(obstacle => {
+                if (player.x < obstacle.x + obstacle.width &&
+                    player.x + player.width > obstacle.x &&
+                    player.y < obstacle.y + obstacle.height &&
+                    player.y + player.height > obstacle.y) {
+                    
+                    // Collision detected
+                    playExplosion();
+                    createExplosion(player.x + player.width/2, player.y + player.height/2);
+                    gameOver();
+                }
+            });
+        }
+
+        // Create explosion effect
+        function createExplosion(x, y) {
+            for (let i = 0; i < 20; i++) {
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: (Math.random() - 0.5) * 10,
+                    vy: (Math.random() - 0.5) * 10,
+                    life: 1,
+                    decay: 0.02
+                });
+            }
+        }
+
+        // Update particles
+        function updateParticles() {
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= p.decay;
+                
+                if (p.life <= 0) {
+                    particles.splice(i, 1);
+                }
+            }
+        }
+
+        // Draw particles
+        function drawParticles() {
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = '#ff6b6b';
+                ctx.fillRect(p.x - 2, p.y - 2, 4, 4);
+                ctx.restore();
+            });
+        }
+
+        // Game over
+        function gameOver() {
+            gameRunning = false;
+            gamePaused = false;
+            stopBackgroundMusic();
+            pauseBtn.style.display = 'none';
+            audioToggle.style.display = 'none';
+            document.getElementById('finalScore').textContent = `Final Score: ${score}`;
+            document.getElementById('finalLevel').textContent = `Level Reached: ${level}`;
+            gameOverScreen.style.display = 'flex';
+        }
+
+        // Start game
+        function startGame() {
+            if (audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+            
+            startScreen.style.display = 'none';
+            pauseBtn.style.display = 'block';
+            audioToggle.style.display = 'block';
+            gameRunning = true;
+            gamePaused = false;
+            score = 0;
+            level = 1;
+            gameSpeed = 2;
+            obstacles = [];
+            particles = [];
+            
+            player.x = canvas.width / 2;
+            player.y = canvas.height - 100;
+            
+            createStars();
+            if (audioEnabled) {
+                startBackgroundMusic();
+            }
+            gameLoop();
+        }
+
+        // Restart game
+        function restartGame() {
+            gameOverScreen.style.display = 'none';
+            startGame();
+        }
+
+        // Update game logic
+        function update() {
+            updateStars();
+            updatePlayer();
+            updateObstacles();
+            updateParticles();
+            checkCollisions();
+            
+            // Spawn obstacles
+            if (Math.random() < 0.02 + level * 0.005) {
+                createObstacle();
+            }
+            
+            // Level progression
+            const newLevel = Math.floor(score / 1000) + 1;
+            if (newLevel > level) {
+                level = newLevel;
+                gameSpeed += 0.5;
+                playLevelUp();
+            }
+            
+            // Update UI
+            scoreElement.textContent = `Score: ${score}`;
+            levelElement.textContent = `Level: ${level}`;
+        }
+
+        // Render game
+        function render() {
+            // Clear canvas with gradient background
+            const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            gradient.addColorStop(0, '#000428');
+            gradient.addColorStop(1, '#004e92');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            drawStars();
+            drawPlayer();
+            drawObstacles();
+            drawParticles();
+        }
+
+        // Game loop
+        function gameLoop(currentTime) {
+            if (!gameRunning || gamePaused) return;
+            
+            const deltaTime = currentTime - lastTime;
+            lastTime = currentTime;
+            
+            update();
+            render();
+            
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Initialize the game
+        createStars();
+        pauseBtn.style.display = 'none';
+        audioToggle.style.display = 'none';
+    </script>
+</body>
+</html>
